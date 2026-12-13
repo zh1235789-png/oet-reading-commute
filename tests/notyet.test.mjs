@@ -22,7 +22,7 @@ function withFakeSet(storage = {}) {
 
 test('未実施セットが定義されていて、解いたことのあるセットは入っていない', () => {
   const ids = norm(loadApp({ today: TODAY }).$('[...NOT_YET]'));
-  assert.deepEqual(ids, ['S2', 'S3', 'S4', 'S5', 'K1', 'K2', 'O2']);
+  assert.deepEqual(ids, ['S2', 'S3', 'S4', 'S5', 'K1', 'K2']);
 });
 
 test('未実施セットの未回答問題は出題されない（B・Cとも、全部解き終わっても）', () => {
@@ -42,12 +42,12 @@ test('未実施セットでもドリルで答えた問題は復習に出る', ()
   assert.equal(app.$(`drill().filter(i => i.set === '${id}').length`), 1);
 });
 
-test('Official02 は合言葉なしでもドリルに出ない（模試の途中）', () => {
+test('Official02 は模試を終えたのでドリルに出る（2026-12-13〜）', () => {
   const app = loadApp({ today: TODAY });
-  assert.equal(app.$(`ITEMS.some(i => i.set === 'O2')`), true);
-  assert.equal(app.$(`drill().some(i => i.set === 'O2')`), false);
-  assert.notEqual(app.$(`nextItem('B').set`), 'O2');
-  assert.notEqual(app.$(`nextItem('C').set`), 'O2');
+  assert.equal(app.$(`drill().some(i => i.set === 'O2' && i.part === 'B')`), true);
+  assert.equal(app.$(`drill().some(i => i.set === 'O2' && i.part === 'C')`), true);
+  // 模試の誤答が過去問として印つきで入っている
+  assert.equal(app.$(`ITEMS.find(i => i.id === 'O2-C15').past`), 'B');
 });
 
 test('一覧・ホーム・記録の描画が未実施セットを含んでも落ちない', () => {
