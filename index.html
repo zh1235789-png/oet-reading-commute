@@ -148,6 +148,7 @@ const LOCK_KEY = 'oet-reading-commute-pass';
 const KEY = 'oet-reading-commute-v1';
 const INTERVALS = [1, 3, 7, 21];
 const QUOTA = {B: 2, C: 3};  // 1日のノルマ
+let saveBlocked = false;   // 読めない記録を退避できなかったときは上書きしない
 let S = load();
 function load(){
   let s = null, raw = null;
@@ -155,7 +156,7 @@ function load(){
   try { s = JSON.parse(raw); } catch(e){ s = null; }
   // 読めない記録で空のまま始めると、次に1問解いた時点で全記録が上書きされる。元の文字列を退避して知らせる（2026-12-14）
   if (raw != null && !(s && s.items)) {
-    try { localStorage.setItem(KEY + '.broken-' + Date.now(), raw); } catch(e){}
+    try { localStorage.setItem(KEY + '.broken-' + Date.now(), raw); } catch(e){ saveBlocked = true; }
     setTimeout(() => { try { alert('保存データが読めなかったので、空の状態で始めました。元のデータはこの端末内に別名で退避してあります。（' + KEY + '.broken-…）設定の同期かバックアップから戻してください。'); } catch(e){} }, 0);
   }
   s = Object.assign({items:{}, days:{}, fs:16, others:{}, resetAt:0}, (s && s.items) ? s : {});
@@ -164,7 +165,7 @@ function load(){
   return s;
 }
 let saveWarned = false;
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ if (!saveWarned) { saveWarned = true; try { alert('記録を保存できませんでした（端末の空き容量やプライベートモードを確認してください）'); } catch(_){} } } }
+function save(){ if (saveBlocked) { if (!saveWarned) { saveWarned = true; try { alert('保存を止めています（元のデータを退避できなかったので、上書きすると失われます）。端末の空き容量を空けてからアプリを開き直してください。'); } catch(_){} } return; } try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){ if (!saveWarned) { saveWarned = true; try { alert('記録を保存できませんでした（端末の空き容量やプライベートモードを確認してください）'); } catch(_){} } } }
 /* 1日の解答数＝この端末＋同期した他端末の合計 */
 function dayCount(d){ let n = S.days[d] || 0; for (const k in S.others) n += (S.others[k] || {})[d] || 0; return n; }
 
